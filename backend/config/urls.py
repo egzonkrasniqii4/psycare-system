@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import admin
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -38,6 +38,10 @@ urlpatterns = [
 ]
 
 
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
 def spa_index(request):
     index = settings.FRONTEND_DIST / "index.html"
     if not index.is_file():
@@ -45,7 +49,10 @@ def spa_index(request):
     return FileResponse(index.open("rb"), content_type="text/html")
 
 
-urlpatterns += [re_path(r"^(?!api/|admin/|static/).*$", spa_index)]
+urlpatterns += [
+    path("api/health/", health, name="health"),
+    re_path(r"^(?!api/|admin/|static/).*$", spa_index),
+]
 
 admin.site.site_header = "PsyCare"
 admin.site.site_title = "PsyCare"

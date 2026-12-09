@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    healthCheckPath: /api/auth/me/
+    healthCheckPath: /api/health/
     envVars:
       - key: DATABASE_URL
         sync: false
