@@ -92,6 +92,8 @@ if os.environ.get("DATABASE_URL"):
     import dj_database_url
 
     DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=60)}
+    # PgBouncer (Neon "-pooler") runs in transaction mode, which breaks server-side cursors.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = "-pooler." in os.environ["DATABASE_URL"]
 elif os.environ.get("DB_ENGINE", "postgres") == "sqlite":
     DATABASES = {
         "default": {
