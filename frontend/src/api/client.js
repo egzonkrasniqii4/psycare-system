@@ -4,34 +4,40 @@ import { isLoginPath, lastLoginPath } from "../utils/loginPaths";
 const ACCESS = "psycare_access";
 const REFRESH = "psycare_refresh";
 
-/** Per-tab storage so staff and patient can stay logged in in separate browser tabs. */
-function store() {
-  return sessionStorage;
+/**
+ * Tokens live in sessionStorage (this tab) and are mirrored to localStorage
+ * so a new tab (e.g. "Shiko raportin") still has the same login.
+ */
+function hydrateFromLocal() {
+  if (!sessionStorage.getItem(ACCESS) && localStorage.getItem(ACCESS)) {
+    sessionStorage.setItem(ACCESS, localStorage.getItem(ACCESS));
+    const refresh = localStorage.getItem(REFRESH);
+    if (refresh) sessionStorage.setItem(REFRESH, refresh);
+  }
 }
 
-// Move any leftover localStorage session into this tab once, then clear it.
-if (!sessionStorage.getItem(ACCESS) && localStorage.getItem(ACCESS)) {
-  sessionStorage.setItem(ACCESS, localStorage.getItem(ACCESS));
-  const oldRefresh = localStorage.getItem(REFRESH);
-  if (oldRefresh) sessionStorage.setItem(REFRESH, oldRefresh);
-}
-localStorage.removeItem(ACCESS);
-localStorage.removeItem(REFRESH);
+hydrateFromLocal();
 
 export const tokenStore = {
   get access() {
-    return store().getItem(ACCESS);
+    return sessionStorage.getItem(ACCESS) || localStorage.getItem(ACCESS);
   },
   get refresh() {
-    return store().getItem(REFRESH);
+    return sessionStorage.getItem(REFRESH) || localStorage.getItem(REFRESH);
   },
   set(access, refresh) {
-    store().setItem(ACCESS, access);
-    if (refresh) store().setItem(REFRESH, refresh);
+    sessionStorage.setItem(ACCESS, access);
+    localStorage.setItem(ACCESS, access);
+    if (refresh) {
+      sessionStorage.setItem(REFRESH, refresh);
+      localStorage.setItem(REFRESH, refresh);
+    }
   },
   clear() {
-    store().removeItem(ACCESS);
-    store().removeItem(REFRESH);
+    sessionStorage.removeItem(ACCESS);
+    sessionStorage.removeItem(REFRESH);
+    localStorage.removeItem(ACCESS);
+    localStorage.removeItem(REFRESH);
   },
 };
 

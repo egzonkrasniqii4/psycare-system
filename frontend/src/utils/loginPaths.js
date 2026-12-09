@@ -12,13 +12,13 @@ export function loginPathFor(role) {
 }
 
 export function rememberLogin(role) {
-  // Per tab, so each portal remembers its own login page.
-  sessionStorage.setItem(KEY, loginPathFor(role));
+  // Shared across tabs so "Shiko raportin" in a new tab still knows staff vs patient.
+  localStorage.setItem(KEY, loginPathFor(role));
 }
 
-/** Where to send someone whose session ended: the login page they used last in this tab. */
+/** Where to send someone whose session ended: the login page they used last. */
 export function lastLoginPath() {
-  return sessionStorage.getItem(KEY) === STAFF_LOGIN ? STAFF_LOGIN : PATIENT_LOGIN;
+  return localStorage.getItem(KEY) === STAFF_LOGIN ? STAFF_LOGIN : PATIENT_LOGIN;
 }
 
 export function isLoginPath(pathname) {
