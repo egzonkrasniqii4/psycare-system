@@ -58,17 +58,47 @@ function slotStart(day, hour) {
   return start;
 }
 
-/** Next available 15-minute clock slot (…:00 / :15 / :30 / :45). */
-function nextQuarterHour() {
-  const next = new Date();
+/** Earliest bookable moment: now + 1 hour, snapped up to a 15-minute slot. */
+function earliestBookable() {
+  const next = new Date(Date.now() + 60 * 60 * 1000);
   next.setSeconds(0, 0);
   const remainder = next.getMinutes() % 15;
-  if (remainder === 0 && next.getSeconds() === 0) {
-    next.setMinutes(next.getMinutes() + 15);
-  } else {
+  if (remainder !== 0) {
     next.setMinutes(next.getMinutes() + (15 - remainder));
   }
   return next;
+}
+
+function timeLabel(date) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** First clinic slot that is at least 1 hour from now. */
+function firstBookableSlot() {
+  let slot = earliestBookable();
+  if (!TIME_OPTIONS.includes(timeLabel(slot))) {
+    // Past last slot today (18:45) → next day 08:00.
+    slot = addDays(slot, 1);
+    slot.setHours(8, 0, 0, 0);
+  }
+  // If that day still has no open slots (edge), keep walking forward.
+  while (!availableTimes(toDateInput(slot)).length) {
+    slot = addDays(slot, 1);
+    slot.setHours(8, 0, 0, 0);
+  }
+  const times = availableTimes(toDateInput(slot));
+  const [hour, minute] = times[0].split(":").map(Number);
+  slot.setHours(hour, minute, 0, 0);
+  return slot;
+}
+
+function availableTimes(dateStr, keepTime = "") {
+  const earliest = earliestBookable();
+  const options = TIME_OPTIONS.filter((slot) => new Date(`${dateStr}T${slot}:00`) >= earliest);
+  if (keepTime && TIME_OPTIONS.includes(keepTime) && !options.includes(keepTime)) {
+    return [keepTime, ...options];
+  }
+  return options;
 }
 
 function snapTime(date) {
@@ -80,8 +110,9 @@ function snapTime(date) {
   } else {
     copy.setMinutes(snapped, 0, 0);
   }
-  const label = `${String(copy.getHours()).padStart(2, "0")}:${String(copy.getMinutes()).padStart(2, "0")}`;
-  return TIME_OPTIONS.includes(label) ? label : "10:00";
+  const label = timeLabel(copy);
+  const times = availableTimes(toDateInput(copy), label);
+  return times.includes(label) ? label : times[0] || "10:00";
 }
 
 function place(appointment) {
@@ -171,7 +202,7 @@ export default function CalendarPage() {
   useEffect(() => {
     const patientId = searchParams.get("patient");
     if (!patientId || user.role === "patient") return;
-    const next = nextQuarterHour();
+    const next = firstBookableSlot();
     openCreate(next, next.getHours(), patientId);
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,11 +213,15 @@ export default function CalendarPage() {
     setAddingPatient(false);
     const slot = new Date(day);
     slot.setHours(hour, 0, 0, 0);
+    const earliest = earliestBookable();
+    const start = slot < earliest ? firstBookableSlot() : slot;
+    const date = toDateInput(start);
+    const time = snapTime(start);
     setDraft({
       ...emptyDraft(user),
       patient: patientId,
-      date: toDateInput(day),
-      time: snapTime(slot),
+      date,
+      time,
     });
   }
 
@@ -239,8 +274,8 @@ export default function CalendarPage() {
         }
         const start = new Date(`${draft.date}T${draft.time}:00`);
         const moved = !draft.original_start || new Date(draft.original_start).getTime() !== start.getTime();
-        if (moved && start < new Date()) {
-          setFormError("Termini nuk mund të caktohet në të kaluarën.");
+        if (moved && start < earliestBookable()) {
+          setFormError("Zgjidhni një orë të paktën 1 orë nga tani.");
           return;
         }
         const end = new Date(start.getTime() + SESSION_MINUTES * 60000);
@@ -301,7 +336,7 @@ export default function CalendarPage() {
               type="button"
               className="btn-primary"
               onClick={() => {
-                const next = nextQuarterHour();
+                const next = firstBookableSlot();
                 openCreate(next, next.getHours());
               }}
             >
@@ -335,7 +370,7 @@ export default function CalendarPage() {
             {days.map((day) => (
               <div key={day.toISOString()} className={`relative border-l border-slate-200 ${sameDay(day, today) ? "bg-brand-soft/50" : ""}`}>
                 {HOURS.map((hour) => {
-                  const past = slotStart(day, hour) < new Date();
+                  const past = slotStart(day, hour) < earliestBookable();
                   return (
                     <button
                       key={hour}
@@ -477,9 +512,13 @@ export default function CalendarPage() {
                   <label className="block">
                     <span className="label">Data</span>
                     <DateInput
-                      min={draft.id ? undefined : toDateInput(new Date())}
+                      min={draft.id ? undefined : toDateInput(firstBookableSlot())}
                       value={draft.date}
-                      onChange={(value) => setDraft({ ...draft, date: value })}
+                      onChange={(value) => {
+                        const times = availableTimes(value, draft.id ? draft.time : "");
+                        const time = times.includes(draft.time) ? draft.time : times[0] || draft.time;
+                        setDraft({ ...draft, date: value, time });
+                      }}
                       required
                     />
                   </label>
@@ -491,7 +530,7 @@ export default function CalendarPage() {
                       onChange={(event) => setDraft({ ...draft, time: event.target.value })}
                       required
                     >
-                      {TIME_OPTIONS.map((slot) => (
+                      {availableTimes(draft.date, draft.id ? draft.time : "").map((slot) => (
                         <option key={slot} value={slot}>
                           {slot}
                         </option>
@@ -499,7 +538,6 @@ export default function CalendarPage() {
                     </select>
                   </label>
                 </div>
-                <p className="text-xs text-slate-500">Seanca zgjat {SESSION_MINUTES} minuta. Orët janë çdo 15 minuta.</p>
                 <label className="block">
                   <span className="label">Arsyeja</span>
                   <input className="field" value={draft.reason} onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />

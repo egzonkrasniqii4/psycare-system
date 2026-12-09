@@ -11,6 +11,7 @@ from core.access import therapist_can_book
 
 SESSION_MINUTES = 50
 SLOT_MINUTES = (0, 15, 30, 45)
+MIN_LEAD_TIME = timedelta(hours=1)
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
@@ -76,9 +77,9 @@ class AppointmentSerializer(serializers.ModelSerializer):
             return
         if self.instance is not None and self.instance.starts_at == start:
             return
-        if start < timezone.now():
+        if start < timezone.now() + MIN_LEAD_TIME:
             raise serializers.ValidationError(
-                {"starts_at": "Termini nuk mund të caktohet në të kaluarën."}
+                {"starts_at": "Termini duhet të jetë të paktën 1 orë nga tani."}
             )
 
     def _validate_patient_actor(self, user, attrs):
