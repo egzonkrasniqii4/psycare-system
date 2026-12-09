@@ -3,17 +3,22 @@ export const STAFF_LOGIN = "/staff/login";
 
 const KEY = "psycare_login_path";
 
+export function isStaffRole(role) {
+  return role === "admin" || role === "therapist";
+}
+
 export function loginPathFor(role) {
   return role === "patient" ? PATIENT_LOGIN : STAFF_LOGIN;
 }
 
 export function rememberLogin(role) {
-  localStorage.setItem(KEY, loginPathFor(role));
+  // Per tab, so each portal remembers its own login page.
+  sessionStorage.setItem(KEY, loginPathFor(role));
 }
 
-/** Where to send someone whose session ended: the login page they used last. */
+/** Where to send someone whose session ended: the login page they used last in this tab. */
 export function lastLoginPath() {
-  return localStorage.getItem(KEY) === STAFF_LOGIN ? STAFF_LOGIN : PATIENT_LOGIN;
+  return sessionStorage.getItem(KEY) === STAFF_LOGIN ? STAFF_LOGIN : PATIENT_LOGIN;
 }
 
 export function isLoginPath(pathname) {

@@ -11,7 +11,7 @@ const DEMO_STAFF = [
 ];
 
 export default function StaffLoginPage() {
-  const { user, ready, login } = useAuth();
+  const { user, ready, login, logout } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +19,8 @@ export default function StaffLoginPage() {
   const [busy, setBusy] = useState(false);
 
   if (!ready) return null;
-  if (user) return <Navigate to="/" replace />;
+  // Already staff in this tab → home. Patient session stays on this form so you can switch.
+  if (user && user.role !== "patient") return <Navigate to="/" replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -70,6 +71,18 @@ export default function StaffLoginPage() {
         </div>
         <h2 className="mt-2 text-xl font-semibold tracking-tight">Hyrje në panel</h2>
         <p className="mt-1 text-sm text-slate-500">Administrator ose psikolog. Llogaritë i krijon administratori.</p>
+        {user?.role === "patient" ? (
+          <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Në këtë tab jeni i kyçur si pacient ({user.full_name}). Hyrja si staf e zëvendëson atë sesion këtu. Për të dyja njëkohësisht, hapni{" "}
+            <a href="/login" target="_blank" rel="noreferrer" className="font-medium underline">
+              pacientin në një tab të ri
+            </a>
+            .{" "}
+            <button type="button" className="font-medium underline" onClick={logout}>
+              Dil nga pacienti
+            </button>
+          </p>
+        ) : null}
         <form className="mt-5 space-y-4" onSubmit={submit}>
           <label className="block">
             <span className="label">Email</span>

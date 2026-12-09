@@ -9,7 +9,7 @@ import { useAuth } from "../context/AuthContext";
 const DEMO_PATIENT_PHONE = "+355690000001";
 
 export default function LoginPage() {
-  const { user, ready, requestCode, verifyCode } = useAuth();
+  const { user, ready, requestCode, verifyCode, logout } = useAuth();
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(null);
@@ -17,7 +17,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   if (!ready) return null;
-  if (user) return <Navigate to="/" replace />;
+  // Already a patient in this tab → home. Staff session stays on this form so you can switch.
+  if (user?.role === "patient") return <Navigate to="/" replace />;
 
   async function sendCode(event) {
     event.preventDefault();
@@ -54,6 +55,18 @@ export default function LoginPage() {
       <div className="card p-6">
         <h2 className="text-xl font-semibold tracking-tight">Hyrje për pacientët</h2>
         <p className="mt-1 text-sm text-slate-500">Do të merrni një kod me SMS. Nuk ka nevojë për fjalëkalim.</p>
+        {user ? (
+          <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Në këtë tab jeni i kyçur si staf ({user.full_name}). Hyrja si pacient e zëvendëson atë sesion këtu. Për të dyja njëkohësisht, hapni{" "}
+            <a href="/staff/login" target="_blank" rel="noreferrer" className="font-medium underline">
+              stafin në një tab të ri
+            </a>
+            .{" "}
+            <button type="button" className="font-medium underline" onClick={logout}>
+              Dil nga stafi
+            </button>
+          </p>
+        ) : null}
         {sent ? (
           <div className="mt-5">
             <PhoneCodeStep

@@ -4,20 +4,34 @@ import { isLoginPath, lastLoginPath } from "../utils/loginPaths";
 const ACCESS = "psycare_access";
 const REFRESH = "psycare_refresh";
 
+/** Per-tab storage so staff and patient can stay logged in in separate browser tabs. */
+function store() {
+  return sessionStorage;
+}
+
+// Move any leftover localStorage session into this tab once, then clear it.
+if (!sessionStorage.getItem(ACCESS) && localStorage.getItem(ACCESS)) {
+  sessionStorage.setItem(ACCESS, localStorage.getItem(ACCESS));
+  const oldRefresh = localStorage.getItem(REFRESH);
+  if (oldRefresh) sessionStorage.setItem(REFRESH, oldRefresh);
+}
+localStorage.removeItem(ACCESS);
+localStorage.removeItem(REFRESH);
+
 export const tokenStore = {
   get access() {
-    return localStorage.getItem(ACCESS);
+    return store().getItem(ACCESS);
   },
   get refresh() {
-    return localStorage.getItem(REFRESH);
+    return store().getItem(REFRESH);
   },
   set(access, refresh) {
-    localStorage.setItem(ACCESS, access);
-    if (refresh) localStorage.setItem(REFRESH, refresh);
+    store().setItem(ACCESS, access);
+    if (refresh) store().setItem(REFRESH, refresh);
   },
   clear() {
-    localStorage.removeItem(ACCESS);
-    localStorage.removeItem(REFRESH);
+    store().removeItem(ACCESS);
+    store().removeItem(REFRESH);
   },
 };
 
@@ -43,11 +57,7 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config || {};
     const url = original.url || "";
-    if (
-      error.response?.status !== 401 ||
-      original._retry ||
-      isPublicAuth(url)
-    ) {
+    if (error.response?.status !== 401 || original._retry || isPublicAuth(url)) {
       return Promise.reject(error);
     }
     if (!tokenStore.refresh) {
