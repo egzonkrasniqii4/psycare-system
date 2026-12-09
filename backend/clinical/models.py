@@ -16,6 +16,14 @@ class ClinicalQuerySet(models.QuerySet):
         return self.none()
 
 
+class MedicalReportQuerySet(ClinicalQuerySet):
+    def for_user(self, user):
+        if user.role == "patient":
+            # Patients only see their own finalized (confirmed) reports.
+            return self.filter(patient__user=user, status="final")
+        return super().for_user(user)
+
+
 class SessionNote(models.Model):
     patient = models.ForeignKey(
         "patients.PatientProfile",
@@ -103,7 +111,7 @@ class MedicalReport(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = ClinicalQuerySet.as_manager()
+    objects = MedicalReportQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]

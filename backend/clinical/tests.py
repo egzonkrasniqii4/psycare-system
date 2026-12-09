@@ -83,10 +83,31 @@ class MedicalReportTests(APITestCase):
         self.assertEqual(self.client.get("/api/medical-reports/?status=final").data["count"], 0)
         self.assertEqual(self.client.get("/api/patients/?search=Leon Kola").data["count"], 1)
 
-    def test_patient_has_no_access(self):
-        self.create_draft()
+    def test_patient_sees_only_own_finalized_reports(self):
+        draft = self.create_draft()
+        finalized = self.create_draft(findings="Gjetje finale.", conclusion="Përfundim.")
+        self.assertEqual(self.client.post(f"/api/medical-reports/{finalized['id']}/finalize/").status_code, 200)
+
+        other = User.objects.create_user("mia@example.com", "x", role=User.Role.PATIENT, first_name="Mia")
+        PatientProfile.objects.create(user=other, assigned_therapist=self.therapist, date_of_birth="1998-01-01")
+
         self.as_user(self.patient_user)
-        self.assertEqual(self.client.get("/api/medical-reports/").status_code, 403)
+        listed = self.client.get("/api/medical-reports/")
+        self.assertEqual(listed.status_code, 200)
+        ids = {row["id"] for row in listed.data["results"]}
+        self.assertIn(finalized["id"], ids)
+        self.assertNotIn(draft["id"], ids)
+        self.assertEqual(self.client.get(f"/api/medical-reports/{finalized['id']}/").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/medical-reports/{draft['id']}/").status_code, 404)
+        self.assertEqual(
+            self.client.post("/api/medical-reports/", {"patient": self.patient.id}, format="json").status_code,
+            403,
+        )
+        self.assertEqual(self.client.post(f"/api/medical-reports/{finalized['id']}/finalize/").status_code, 403)
+
+        self.as_user(other)
+        self.assertEqual(self.client.get("/api/medical-reports/").data["count"], 0)
+        self.assertEqual(self.client.get(f"/api/medical-reports/{finalized['id']}/").status_code, 404)
 
     def test_other_therapist_cannot_report_on_foreign_patient(self):
         self.as_user(self.other_therapist)

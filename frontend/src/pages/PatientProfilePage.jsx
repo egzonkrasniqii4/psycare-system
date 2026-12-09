@@ -51,12 +51,12 @@ export default function PatientProfilePage() {
           api.get(`/patients/${id}/`),
           api.get("/billing/", { params: { patient: id, page_size: 50 } }),
           api.get("/appointments/", { params: { patient: id, page_size: 20 } }),
+          api.get("/medical-reports/", { params: { patient: id, page_size: 50 } }),
         ];
         if (canEditClinical) {
           requests.push(api.get("/session-notes/", { params: { patient: id, page_size: 100 } }));
-          requests.push(api.get("/medical-reports/", { params: { patient: id, page_size: 50 } }));
         }
-        const [patientRes, billsRes, apptRes, notesRes, reportsRes] = await Promise.all(requests);
+        const [patientRes, billsRes, apptRes, reportsRes, notesRes] = await Promise.all(requests);
         if (!active) return;
         setPatient(patientRes.data);
         setForm({
@@ -73,8 +73,8 @@ export default function PatientProfilePage() {
         });
         setBills(billsRes.data.results || []);
         setAppointments(apptRes.data.results || []);
+        setReports(reportsRes.data.results || []);
         setNotes(notesRes?.data.results || []);
-        setReports(reportsRes?.data.results || []);
       } catch (err) {
         if (active) setError(errorMessage(err));
       } finally {
@@ -306,19 +306,30 @@ export default function PatientProfilePage() {
         </section>
       ) : null}
 
-      {canEditClinical ? (
-        <section className="card mt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="section-title">Raportet mjekësore</h2>
+      <section className="card mt-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="section-title">Raportet mjekësore</h2>
+          {canEditClinical ? (
             <Link to={`/reports/new?patient=${patient.id}`} className="btn-ghost">
               <FilePlus2 size={16} strokeWidth={1.75} />
               Krijo raport mjekësor
             </Link>
-          </div>
-          <div className="mt-4 divide-y divide-slate-100">
-            {reports.length === 0 ? <p className="py-3 text-sm text-slate-500">Ende pa raporte.</p> : null}
-            {reports.map((report) => (
-              <div key={report.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          ) : null}
+        </div>
+        {!canEditClinical ? (
+          <p className="mt-2 text-sm text-slate-500">
+            Këtu shfaqen vetëm raportet e finalizuara nga psikologu juaj.
+          </p>
+        ) : null}
+        <div className="mt-4 divide-y divide-slate-100">
+          {reports.length === 0 ? (
+            <p className="py-3 text-sm text-slate-500">
+              {canEditClinical ? "Ende pa raporte." : "Nuk keni ende raporte të finalizuara."}
+            </p>
+          ) : null}
+          {reports.map((report) => (
+            <div key={report.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              {canEditClinical ? (
                 <Link to={`/reports/${report.id}`} className="group">
                   <div className="font-medium group-hover:text-brand">
                     {report.title}
@@ -328,18 +339,28 @@ export default function PatientProfilePage() {
                     {formatDate(report.assessment_date)} · {report.therapist_name}
                   </div>
                 </Link>
-                <div className="flex items-center gap-2">
-                  <StatusBadge value={report.status} />
-                  <Link to={`/reports/${report.id}/print`} target="_blank" className="btn-ghost px-2.5 py-1 text-xs">
-                    <Eye size={14} strokeWidth={1.75} />
-                    Shiko raportin
-                  </Link>
+              ) : (
+                <div>
+                  <div className="font-medium">
+                    {report.title}
+                    {report.number ? <span className="ml-2 font-normal text-slate-500">{report.number}</span> : null}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {formatDate(report.assessment_date)} · {report.therapist_name}
+                  </div>
                 </div>
+              )}
+              <div className="flex items-center gap-2">
+                <StatusBadge value={report.status} />
+                <Link to={`/reports/${report.id}/print`} target="_blank" className="btn-ghost px-2.5 py-1 text-xs">
+                  <Eye size={14} strokeWidth={1.75} />
+                  Shiko raportin
+                </Link>
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="card mt-4">
         <h2 className="section-title">Faturat</h2>

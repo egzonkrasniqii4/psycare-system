@@ -4,6 +4,7 @@ from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.models import User
@@ -46,14 +47,15 @@ class SessionNoteViewSet(viewsets.ModelViewSet):
 
 
 class MedicalReportViewSet(viewsets.ModelViewSet):
-    """Psychologists and admins write reports; the signing psychologist is stored on the report.
-
-    Patients have no access.
-    """
+    """Staff write reports. Patients may only list/retrieve their own finalized reports."""
 
     serializer_class = MedicalReportSerializer
-    permission_classes = [IsAdminOrTherapist]
     REQUIRED_TO_FINALIZE = {"findings": "Gjetjet", "conclusion": "Përfundimi"}
+
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [IsAuthenticated()]
+        return [IsAdminOrTherapist()]
 
     def get_queryset(self):
         params = self.request.query_params
@@ -69,7 +71,7 @@ class MedicalReportViewSet(viewsets.ModelViewSet):
         if params.get("status") in MedicalReport.Status.values:
             qs = qs.filter(status=params["status"])
         search = params.get("search", "")
-        if search.strip():
+        if search.strip() and self.request.user.role != User.Role.PATIENT:
             qs = qs.filter(Q(number__icontains=search.strip()) | name_search(search, "patient__user__"))
         return qs
 

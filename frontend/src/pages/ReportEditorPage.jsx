@@ -1,6 +1,6 @@
 import { Lock, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import DateInput from "../components/DateInput";
 import Modal from "../components/Modal";
@@ -181,6 +181,9 @@ export default function ReportEditorPage() {
     }
   }
 
+  if (user.role === "patient") {
+    return <Navigate to={user.patient_profile_id ? `/patients/${user.patient_profile_id}` : "/"} replace />;
+  }
   if (loading) {
     return <p className="text-sm text-slate-500">Duke hapur raportin…</p>;
   }
