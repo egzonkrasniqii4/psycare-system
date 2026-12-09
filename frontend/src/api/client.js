@@ -8,15 +8,22 @@ const REFRESH = "psycare_refresh";
  * Tokens live in sessionStorage (this tab) and are mirrored to localStorage
  * so a new tab (e.g. "Shiko raportin") still has the same login.
  */
-function hydrateFromLocal() {
+function syncTokenMirrors() {
+  // New tab: adopt tokens from localStorage.
   if (!sessionStorage.getItem(ACCESS) && localStorage.getItem(ACCESS)) {
     sessionStorage.setItem(ACCESS, localStorage.getItem(ACCESS));
     const refresh = localStorage.getItem(REFRESH);
     if (refresh) sessionStorage.setItem(REFRESH, refresh);
   }
+  // Existing tab after deploy: publish session tokens so print tabs work without re-login.
+  if (sessionStorage.getItem(ACCESS) && !localStorage.getItem(ACCESS)) {
+    localStorage.setItem(ACCESS, sessionStorage.getItem(ACCESS));
+    const refresh = sessionStorage.getItem(REFRESH);
+    if (refresh) localStorage.setItem(REFRESH, refresh);
+  }
 }
 
-hydrateFromLocal();
+syncTokenMirrors();
 
 export const tokenStore = {
   get access() {

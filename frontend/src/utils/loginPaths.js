@@ -3,6 +3,11 @@ export const STAFF_LOGIN = "/staff/login";
 
 const KEY = "psycare_login_path";
 
+// Migrate older per-tab value so new tabs still open staff login, not patient login.
+if (!localStorage.getItem(KEY) && sessionStorage.getItem(KEY)) {
+  localStorage.setItem(KEY, sessionStorage.getItem(KEY));
+}
+
 export function isStaffRole(role) {
   return role === "admin" || role === "therapist";
 }
