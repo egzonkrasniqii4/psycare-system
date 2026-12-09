@@ -9,6 +9,9 @@ from accounts.serializers import display_name
 from appointments.models import Appointment
 from core.access import therapist_can_book
 
+SESSION_MINUTES = 50
+SLOT_MINUTES = (0, 15, 30, 45)
+
 
 class AppointmentSerializer(serializers.ModelSerializer):
     patient_name = serializers.SerializerMethodField()
@@ -46,6 +49,23 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         user = self.context["request"].user
+        start = attrs.get("starts_at")
+        if start is not None:
+            if start.minute not in SLOT_MINUTES:
+                if not (self.instance is not None and self.instance.starts_at == start):
+                    raise serializers.ValidationError(
+                        {
+                            "starts_at": (
+                                "Ora e terminit duhet të jetë çdo 15 minuta "
+                                "(p.sh. 10:00, 10:15, 10:30, 10:45)."
+                            )
+                        }
+                    )
+            else:
+                start = start.replace(second=0, microsecond=0)
+                attrs["starts_at"] = start
+            # Duration is fixed: clients cannot choose length.
+            attrs["ends_at"] = start + timedelta(minutes=SESSION_MINUTES)
         self._reject_past_start(attrs.get("starts_at"))
         if user.role == User.Role.PATIENT:
             return self._validate_patient_actor(user, attrs)
@@ -73,7 +93,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             start = attrs.get("starts_at")
             if start is None:
                 raise serializers.ValidationError({"starts_at": "Zgjidhni datën dhe orën."})
-            end = attrs.get("ends_at") or (start + timedelta(minutes=50))
+            end = attrs.get("ends_at") or (start + timedelta(minutes=SESSION_MINUTES))
             if end <= start:
                 raise serializers.ValidationError({"ends_at": "Mbarimi duhet të jetë pas fillimit."})
             return {
@@ -119,10 +139,10 @@ class AppointmentSerializer(serializers.ModelSerializer):
             attrs["status"] = Appointment.Status.CONFIRMED
 
         start = attrs.get("starts_at", getattr(self.instance, "starts_at", None))
-        end = attrs.get("ends_at", getattr(self.instance, "ends_at", None))
+        end = attrs.get("ends_at")
         if start and end is None:
-            end = start + timedelta(minutes=50)
-            attrs["ends_at"] = end
+            attrs["ends_at"] = start + timedelta(minutes=SESSION_MINUTES)
+            end = attrs["ends_at"]
         if start and end and end <= start:
             raise serializers.ValidationError({"ends_at": "Mbarimi duhet të jetë pas fillimit."})
         return attrs

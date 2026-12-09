@@ -12,6 +12,11 @@ import { formatWhen } from "../utils/format";
 
 const HOURS = Array.from({ length: 11 }, (_, index) => index + 8);
 const HOUR_PX = 56;
+const SESSION_MINUTES = 50;
+/** Fixed start times every 15 minutes within clinic hours (08:00–18:45). */
+const TIME_OPTIONS = HOURS.flatMap((hour) =>
+  [0, 15, 30, 45].map((minute) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`),
+);
 const BLOCK = {
   pending: "border-amber-300 bg-amber-100 text-amber-950",
   confirmed: "border-emerald-300 bg-emerald-100 text-emerald-950",
@@ -53,11 +58,30 @@ function slotStart(day, hour) {
   return start;
 }
 
-function nextFullHour() {
+/** Next available 15-minute clock slot (…:00 / :15 / :30 / :45). */
+function nextQuarterHour() {
   const next = new Date();
-  next.setMinutes(0, 0, 0);
-  next.setHours(next.getHours() + 1);
+  next.setSeconds(0, 0);
+  const remainder = next.getMinutes() % 15;
+  if (remainder === 0 && next.getSeconds() === 0) {
+    next.setMinutes(next.getMinutes() + 15);
+  } else {
+    next.setMinutes(next.getMinutes() + (15 - remainder));
+  }
   return next;
+}
+
+function snapTime(date) {
+  const minutes = date.getMinutes();
+  const snapped = Math.round(minutes / 15) * 15;
+  const copy = new Date(date);
+  if (snapped === 60) {
+    copy.setHours(copy.getHours() + 1, 0, 0, 0);
+  } else {
+    copy.setMinutes(snapped, 0, 0);
+  }
+  const label = `${String(copy.getHours()).padStart(2, "0")}:${String(copy.getMinutes()).padStart(2, "0")}`;
+  return TIME_OPTIONS.includes(label) ? label : "10:00";
 }
 
 function place(appointment) {
@@ -81,7 +105,6 @@ const emptyDraft = (user) => ({
   therapist: "",
   date: toDateInput(new Date()),
   time: "10:00",
-  duration: 50,
   reason: "",
   status: user.role === "patient" ? "pending" : "confirmed",
 });
@@ -142,7 +165,7 @@ export default function CalendarPage() {
   useEffect(() => {
     const patientId = searchParams.get("patient");
     if (!patientId || user.role === "patient") return;
-    const next = nextFullHour();
+    const next = nextQuarterHour();
     openCreate(next, next.getHours(), patientId);
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,11 +174,13 @@ export default function CalendarPage() {
   function openCreate(day, hour, patientId = "") {
     setFormError("");
     setAddingPatient(false);
+    const slot = new Date(day);
+    slot.setHours(hour, 0, 0, 0);
     setDraft({
       ...emptyDraft(user),
       patient: patientId,
       date: toDateInput(day),
-      time: `${String(hour).padStart(2, "0")}:00`,
+      time: snapTime(slot),
     });
   }
 
@@ -179,16 +204,14 @@ export default function CalendarPage() {
 
   function openExisting(appointment) {
     const start = new Date(appointment.starts_at);
-    const end = new Date(appointment.ends_at);
     setFormError("");
     setDraft({
       id: appointment.id,
       patient: String(appointment.patient),
       therapist: String(appointment.therapist),
       date: toDateInput(start),
-      time: `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
+      time: snapTime(start),
       original_start: appointment.starts_at,
-      duration: Math.max(15, Math.round((end - start) / 60000)),
       reason: appointment.reason || "",
       status: appointment.status,
       patient_name: appointment.patient_name,
@@ -208,13 +231,13 @@ export default function CalendarPage() {
           setFormError("Shkruani një datë të vlefshme (dd/mm/yyyy).");
           return;
         }
-        const start = new Date(`${draft.date}T${draft.time}`);
+        const start = new Date(`${draft.date}T${draft.time}:00`);
         const moved = !draft.original_start || new Date(draft.original_start).getTime() !== start.getTime();
         if (moved && start < new Date()) {
           setFormError("Termini nuk mund të caktohet në të kaluarën.");
           return;
         }
-        const end = new Date(start.getTime() + Number(draft.duration) * 60000);
+        const end = new Date(start.getTime() + SESSION_MINUTES * 60000);
         const payload = {
           starts_at: start.toISOString(),
           ends_at: end.toISOString(),
@@ -261,7 +284,7 @@ export default function CalendarPage() {
               type="button"
               className="btn-primary"
               onClick={() => {
-                const next = nextFullHour();
+                const next = nextQuarterHour();
                 openCreate(next, next.getHours());
               }}
             >
@@ -433,13 +456,21 @@ export default function CalendarPage() {
                   </label>
                   <label className="block">
                     <span className="label">Ora</span>
-                    <input className="field" type="time" value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} required />
+                    <select
+                      className="field"
+                      value={draft.time}
+                      onChange={(event) => setDraft({ ...draft, time: event.target.value })}
+                      required
+                    >
+                      {TIME_OPTIONS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                 </div>
-                <label className="block">
-                  <span className="label">Kohëzgjatja (minuta)</span>
-                  <input className="field" type="number" min="15" step="5" value={draft.duration} onChange={(event) => setDraft({ ...draft, duration: event.target.value })} />
-                </label>
+                <p className="text-xs text-slate-500">Seanca zgjat {SESSION_MINUTES} minuta. Orët janë çdo 15 minuta.</p>
                 <label className="block">
                   <span className="label">Arsyeja</span>
                   <input className="field" value={draft.reason} onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
