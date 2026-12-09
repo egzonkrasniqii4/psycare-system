@@ -8,7 +8,7 @@ const LINKS = [
   { to: "/", label: "Paneli", icon: LayoutDashboard, roles: ["admin", "therapist", "patient"] },
   { to: "/calendar", label: "Terminet", icon: Calendar, roles: ["admin", "therapist", "patient"] },
   { to: "/patients", label: "Pacientët", icon: Users, roles: ["admin", "therapist"] },
-  { to: "/reports", label: "Raportet mjekësore", icon: FileText, roles: ["admin", "therapist"] },
+  { to: "/reports", label: "Raportet mjekësore", icon: FileText, roles: ["admin", "therapist", "patient"] },
   { to: "/therapists", label: "Psikologët", icon: Stethoscope, roles: ["admin"] },
 ];
 
