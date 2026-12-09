@@ -1,4 +1,4 @@
-import { CalendarPlus, FilePlus2, Lock } from "lucide-react";
+import { CalendarPlus, Eye, FilePlus2, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -318,22 +318,24 @@ export default function PatientProfilePage() {
           <div className="mt-4 divide-y divide-slate-100">
             {reports.length === 0 ? <p className="py-3 text-sm text-slate-500">Ende pa raporte.</p> : null}
             {reports.map((report) => (
-              <Link
-                key={report.id}
-                to={`/reports/${report.id}`}
-                className="-mx-2 flex flex-wrap items-center justify-between gap-3 rounded px-2 py-3 hover:bg-slate-50"
-              >
-                <div>
-                  <div className="font-medium">
+              <div key={report.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <Link to={`/reports/${report.id}`} className="group">
+                  <div className="font-medium group-hover:text-brand">
                     {report.title}
                     {report.number ? <span className="ml-2 font-normal text-slate-500">{report.number}</span> : null}
                   </div>
                   <div className="text-xs text-slate-500">
                     {formatDate(report.assessment_date)} · {report.therapist_name}
                   </div>
+                </Link>
+                <div className="flex items-center gap-2">
+                  <StatusBadge value={report.status} />
+                  <Link to={`/reports/${report.id}/print`} target="_blank" className="btn-ghost px-2.5 py-1 text-xs">
+                    <Eye size={14} strokeWidth={1.75} />
+                    Shiko raportin
+                  </Link>
                 </div>
-                <StatusBadge value={report.status} />
-              </Link>
+              </div>
             ))}
           </div>
         </section>

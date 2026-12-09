@@ -2,6 +2,7 @@ import { Calendar, FileText, LayoutDashboard, LogOut, ShieldPlus, Stethoscope, U
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_LABEL, initials } from "../../utils/format";
+import { loginPathFor } from "../../utils/loginPaths";
 
 const LINKS = [
   { to: "/", label: "Paneli", icon: LayoutDashboard, roles: ["admin", "therapist", "patient"] },
@@ -24,8 +25,9 @@ export default function AppShell() {
   }
 
   function leave() {
+    const target = loginPathFor(user.role);
     logout();
-    navigate("/login");
+    navigate(target);
   }
 
   return (

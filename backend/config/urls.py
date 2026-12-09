@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.http import FileResponse, Http404
+from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
@@ -34,6 +36,16 @@ urlpatterns = [
     path("api/dashboard/", DashboardView.as_view(), name="dashboard"),
     path("api/", include(router.urls)),
 ]
+
+
+def spa_index(request):
+    index = settings.FRONTEND_DIST / "index.html"
+    if not index.is_file():
+        raise Http404("Frontend-i nuk është ndërtuar.")
+    return FileResponse(index.open("rb"), content_type="text/html")
+
+
+urlpatterns += [re_path(r"^(?!api/|admin/|static/).*$", spa_index)]
 
 admin.site.site_header = "PsyCare"
 admin.site.site_title = "PsyCare"

@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from accounts.models import PhoneVerification, User
@@ -144,6 +145,10 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         if isinstance(email, str):
             attrs[self.username_field] = email.strip().lower()
         data = super().validate(attrs)
+        if self.user.role == User.Role.PATIENT:
+            raise AuthenticationFailed(
+                self.error_messages["no_active_account"], "no_active_account"
+            )
         data["user"] = UserSerializer(self.user).data
         return data
 

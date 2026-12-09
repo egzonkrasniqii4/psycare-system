@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import api, { tokenStore } from "../api/client";
+import { rememberLogin } from "../utils/loginPaths";
 
 const AuthContext = createContext(null);
 
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
     tokenStore.clear();
     const { data } = await api.post("/auth/token/", { email, password });
     tokenStore.set(data.access, data.refresh);
+    rememberLogin(data.user.role);
     setUser(data.user);
     return data.user;
   }
@@ -47,6 +49,7 @@ export function AuthProvider({ children }) {
     tokenStore.clear();
     const { data } = await api.post("/auth/phone/verify/", payload);
     tokenStore.set(data.access, data.refresh);
+    rememberLogin(data.user.role);
     setUser(data.user);
     return data;
   }

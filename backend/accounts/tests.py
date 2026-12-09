@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import PhoneVerification, User
+from accounts.serializers import EmailTokenObtainPairSerializer
 from core.sms import LocMemSMSBackend
 from appointments.models import Appointment
 from clinical.models import SessionNote
@@ -52,18 +53,26 @@ class ClinicAccessTests(APITestCase):
         )
 
     def auth(self, email):
+        token = EmailTokenObtainPairSerializer.get_token(User.objects.get(email=email))
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token.access_token}")
+
+    def test_staff_login_returns_role(self):
         response = self.client.post(
             "/api/auth/token/",
-            {"email": email, "password": self.password},
+            {"email": "arta@example.com", "password": self.password},
             format="json",
         )
         self.assertEqual(response.status_code, 200, response.data)
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
-        return response
+        self.assertEqual(response.data["user"]["role"], "therapist")
 
-    def test_login_returns_role(self):
-        response = self.auth("leon@example.com")
-        self.assertEqual(response.data["user"]["role"], "patient")
+    def test_patient_cannot_use_staff_login(self):
+        response = self.client.post(
+            "/api/auth/token/",
+            {"email": "leon@example.com", "password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("access", response.data)
 
     def test_clinical_text_is_encrypted_at_rest(self):
         with connection.cursor() as cursor:

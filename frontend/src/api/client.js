@@ -1,4 +1,5 @@
 import axios from "axios";
+import { isLoginPath, lastLoginPath } from "../utils/loginPaths";
 
 const ACCESS = "psycare_access";
 const REFRESH = "psycare_refresh";
@@ -66,8 +67,8 @@ api.interceptors.response.use(
     } catch (refreshError) {
       refreshPromise = null;
       tokenStore.clear();
-      if (!window.location.pathname.startsWith("/login")) {
-        window.location.assign("/login");
+      if (!isLoginPath(window.location.pathname)) {
+        window.location.assign(lastLoginPath());
       }
       return Promise.reject(refreshError);
     }

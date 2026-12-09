@@ -1,4 +1,4 @@
-import { FilePlus2 } from "lucide-react";
+import { Eye, FilePlus2, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
@@ -60,7 +60,7 @@ export default function ReportsPage() {
       </div>
       {error ? <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
       <div className="card overflow-x-auto p-0">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table className="w-full min-w-[880px] text-left text-sm">
           <thead className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-5 py-3 font-semibold">Nr.</th>
@@ -69,12 +69,13 @@ export default function ReportsPage() {
               <th className="px-5 py-3 font-semibold">Data</th>
               <th className="px-5 py-3 font-semibold">Psikologu</th>
               <th className="px-5 py-3 font-semibold">Statusi</th>
+              <th className="px-5 py-3" />
             </tr>
           </thead>
           <tbody>
             {reports.length === 0 ? (
               <tr>
-                <td className="px-5 py-8 text-slate-500" colSpan={6}>
+                <td className="px-5 py-8 text-slate-500" colSpan={7}>
                   Nuk ka raporte.
                 </td>
               </tr>
@@ -92,6 +93,25 @@ export default function ReportsPage() {
                   <td className="px-5 py-3 text-slate-600">{report.therapist_name}</td>
                   <td className="px-5 py-3">
                     <StatusBadge value={report.status} />
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+                      <Link
+                        to={`/reports/${report.id}/print`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
+                      >
+                        <Eye size={14} strokeWidth={1.75} />
+                        Shiko raportin
+                      </Link>
+                      <Link
+                        to={`/reports/${report.id}`}
+                        className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                      >
+                        <Pencil size={14} strokeWidth={1.75} />
+                        {report.status === "draft" ? "Edito" : "Detajet"}
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))

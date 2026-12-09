@@ -60,7 +60,8 @@ def issue_code(phone, purpose):
         logger.exception("Dërgimi i SMS-së dështoi për %s", phone)
         verification.delete()
         raise SMSUnavailable() from exc
-    return code if settings.DEBUG and getattr(backend, "exposes_code", False) else None
+    show = settings.DEBUG or settings.DEMO_SHOW_SMS_CODE
+    return code if show and getattr(backend, "exposes_code", False) else None
 
 
 def consume_code(phone, purpose, code):

@@ -63,7 +63,7 @@ export default function PhoneCodeStep({ phone, debugCode, submitLabel, onVerify,
       </label>
       {hint ? (
         <p className="rounded-md border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Modaliteti i zhvillimit: kodi është <span className="font-semibold">{hint}</span> (në prodhim shkon vetëm me SMS).
+          Demo: kodi është <span className="font-semibold">{hint}</span>. Me klientë realë kodi shkon vetëm me SMS.
         </p>
       ) : null}
       {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}

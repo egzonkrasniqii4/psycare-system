@@ -38,6 +38,8 @@ Pa Docker, vendos `DB_ENGINE=sqlite` në `.env`. PostgreSQL mbetet databaza e sy
 
 ## Llogari demo
 
+Pacientët hyjnë te `/login` (telefon + kod SMS). Stafi (admin, psikolog) hyn te `/staff/login` (email + fjalëkalim).
+
 | Roli | Email | Fjalëkalimi |
 | --- | --- | --- |
 | Administrator | admin@psycare.local | Admin12345! |
@@ -67,3 +69,21 @@ Të gjitha rrugët poshtë `/api/auth/token/` kërkojnë `Authorization: Bearer 
 | CRUD | `/api/billing/` | shkrimi: admin dhe psikolog |
 
 Testet: `python manage.py test` nga `backend`.
+
+## Hostimi (demo)
+
+`Dockerfile` në rrënjë ndërton React-in dhe e shërben bashkë me API-në nga një kontejner (Gunicorn + WhiteNoise).
+Kontejneri ekzekuton `migrate` në nisje; me `SEED_DEMO=true` mbush edhe të dhënat demo.
+
+Variablat e detyrueshme në server:
+
+| Variabla | Vlera |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL, p.sh. nga Neon: `postgresql://...?sslmode=require` |
+| `DJANGO_SECRET_KEY` | varg i gjatë i rastësishëm |
+| `FIELD_ENCRYPTION_KEY` | çelës Fernet; mos e ndrysho pasi ka të dhëna, përndryshe shënimet nuk lexohen më |
+| `DJANGO_ALLOWED_HOSTS` | p.sh. `.onrender.com` |
+| `CSRF_TRUSTED_ORIGINS` | p.sh. `https://psycare.onrender.com` |
+| `DEMO_SHOW_SMS_CODE` | `true` vetëm për prezantime |
+
+`render.yaml` e konfiguron shërbimin në Render (Blueprint).

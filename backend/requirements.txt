@@ -5,3 +5,6 @@ django-cors-headers>=4.4
 psycopg[binary]>=3.2
 cryptography>=43
 python-dotenv>=1.0
+dj-database-url>=2.2
+whitenoise>=6.7
+gunicorn>=23

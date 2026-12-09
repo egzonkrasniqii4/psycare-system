@@ -10,12 +10,16 @@ import RegisterPage from "./pages/RegisterPage";
 import ReportEditorPage from "./pages/ReportEditorPage";
 import ReportPrintPage from "./pages/ReportPrintPage";
 import ReportsPage from "./pages/ReportsPage";
+import StaffLoginPage from "./pages/StaffLoginPage";
+import { PATIENT_LOGIN, STAFF_LOGIN } from "./utils/loginPaths";
 import TherapistsPage from "./pages/TherapistsPage";
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      <Route path={PATIENT_LOGIN} element={<LoginPage />} />
+      <Route path={STAFF_LOGIN} element={<StaffLoginPage />} />
+      <Route path="/staff" element={<Navigate to={STAFF_LOGIN} replace />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>

@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: psycare
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/auth/me/
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: DEMO_SHOW_SMS_CODE
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: CLINIC_NAME
+        value: PsyCare

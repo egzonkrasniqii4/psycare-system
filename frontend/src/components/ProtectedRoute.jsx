@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { lastLoginPath } from "../utils/loginPaths";
 
 export default function ProtectedRoute() {
   const { user, ready } = useAuth();
@@ -10,6 +11,6 @@ export default function ProtectedRoute() {
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to={lastLoginPath()} replace />;
   return <Outlet />;
 }
