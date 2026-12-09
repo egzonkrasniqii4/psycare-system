@@ -59,7 +59,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  const value = useMemo(() => ({ user, ready, login, requestCode, verifyCode, logout }), [user, ready]);
+  async function refreshUser() {
+    const { data } = await api.get("/auth/me/");
+    setUser(data);
+    return data;
+  }
+
+  const value = useMemo(
+    () => ({ user, ready, login, requestCode, verifyCode, logout, refreshUser }),
+    [user, ready],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

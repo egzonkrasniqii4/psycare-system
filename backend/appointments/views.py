@@ -41,14 +41,13 @@ class AppointmentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         patient = serializer.validated_data.get("patient")
+        therapist = serializer.validated_data.get("therapist")
         user = self.request.user
-        if (
-            user.role == User.Role.THERAPIST
-            and patient is not None
-            and patient.assigned_therapist_id is None
-        ):
-            patient.assigned_therapist = user
-            patient.save(update_fields=["assigned_therapist", "updated_at"])
+        if patient is not None and patient.assigned_therapist_id is None:
+            claim = user if user.role == User.Role.THERAPIST else therapist
+            if claim is not None:
+                patient.assigned_therapist = claim
+                patient.save(update_fields=["assigned_therapist", "updated_at"])
         appointment = serializer.save()
         notify_booked(appointment)
 

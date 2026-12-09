@@ -93,7 +93,7 @@ class TherapistViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
-            return [IsAdminOrTherapist()]
+            return [IsAuthenticated()]
         return [IsAdmin()]
 
     def get_serializer_class(self):

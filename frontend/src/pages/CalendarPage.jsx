@@ -110,7 +110,8 @@ const emptyDraft = (user) => ({
 });
 
 export default function CalendarPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const needsTherapistPick = user.role === "patient" && !user.assigned_therapist_id;
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()).getTime());
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -153,14 +154,19 @@ export default function CalendarPage() {
   }, [weekStart, tick]);
 
   useEffect(() => {
-    if (user.role === "patient") return;
+    if (user.role === "patient") {
+      if (needsTherapistPick) {
+        api.get("/therapists/").then((response) => setTherapists(response.data || []));
+      }
+      return;
+    }
     api.get("/patients/", { params: { page_size: 200 } }).then((response) => {
       setPatients(response.data.results || []);
     });
     if (user.role === "admin") {
-      api.get("/therapists/").then((response) => setTherapists(response.data));
+      api.get("/therapists/").then((response) => setTherapists(response.data || []));
     }
-  }, [user.role]);
+  }, [user.role, needsTherapistPick]);
 
   useEffect(() => {
     const patientId = searchParams.get("patient");
@@ -244,12 +250,23 @@ export default function CalendarPage() {
           reason: draft.reason,
           status: user.role === "patient" ? "pending" : draft.status,
         };
-        if (user.role !== "patient") {
+        if (user.role === "patient") {
+          if (needsTherapistPick) {
+            if (!draft.therapist) {
+              setFormError("Zgjidhni psikologun.");
+              return;
+            }
+            payload.therapist = Number(draft.therapist);
+          }
+        } else {
           payload.patient = Number(draft.patient);
           if (user.role === "admin") payload.therapist = Number(draft.therapist);
         }
         if (draft.id) await api.patch(`/appointments/${draft.id}/`, payload);
         else await api.post("/appointments/", payload);
+        if (user.role === "patient" && needsTherapistPick) {
+          await refreshUser();
+        }
       }
       setDraft(null);
       setTick((value) => value + 1);
@@ -433,15 +450,27 @@ export default function CalendarPage() {
                     )}
                   </label>
                 ) : null}
-                {user.role === "admin" ? (
+                {user.role === "admin" || (needsTherapistPick && !draft.id) ? (
                   <label className="block">
                     <span className="label">Psikologu</span>
-                    <select className="field" value={draft.therapist} onChange={(event) => setDraft({ ...draft, therapist: event.target.value })} required>
-                      <option value="">Zgjidh</option>
+                    <select
+                      className="field"
+                      value={draft.therapist}
+                      onChange={(event) => setDraft({ ...draft, therapist: event.target.value })}
+                      required
+                    >
+                      <option value="">Zgjidh psikologun</option>
                       {therapists.map((therapist) => (
-                        <option key={therapist.id} value={therapist.id}>{therapist.full_name}</option>
+                        <option key={therapist.id} value={therapist.id}>
+                          {therapist.full_name}
+                        </option>
                       ))}
                     </select>
+                    {needsTherapistPick ? (
+                      <p className="mt-1 text-xs text-slate-500">
+                        Nuk keni psikolog të caktuar ende. Zgjidhni një për këtë termin; ai mbetet i juaji për herët e ardhshme.
+                      </p>
+                    ) : null}
                   </label>
                 ) : null}
                 <div className="grid grid-cols-2 gap-3">

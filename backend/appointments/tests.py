@@ -67,3 +67,30 @@ class AppointmentNotificationTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(len(LocMemSMSBackend.outbox), 1)
         self.assertIn("anulua", LocMemSMSBackend.outbox[0][1])
+
+    def test_patient_without_therapist_can_choose_one(self):
+        self.patient.assigned_therapist = None
+        self.patient.save(update_fields=["assigned_therapist"])
+        other = User.objects.create_user(
+            "blerim@example.com", "x", role=User.Role.THERAPIST, first_name="Blerim"
+        )
+        self.client.force_authenticate(self.patient_user)
+        start = timezone.now() + timedelta(days=3)
+        start = start.replace(minute=30, second=0, microsecond=0)
+        missing = self.client.post(
+            "/api/appointments/",
+            {"starts_at": start.isoformat(), "reason": "Seancë"},
+            format="json",
+        )
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn("therapist", missing.data)
+
+        response = self.client.post(
+            "/api/appointments/",
+            {"starts_at": start.isoformat(), "reason": "Seancë", "therapist": other.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.patient.refresh_from_db()
+        self.assertEqual(self.patient.assigned_therapist_id, other.id)
+        self.assertEqual(response.data["therapist"], other.id)

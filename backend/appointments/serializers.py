@@ -88,17 +88,29 @@ class AppointmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Profili i pacientit mungon.") from exc
 
         if self.instance is None:
-            if profile.assigned_therapist_id is None:
-                raise serializers.ValidationError("Nuk keni psikolog të caktuar. Kontaktoni klinikën.")
             start = attrs.get("starts_at")
             if start is None:
                 raise serializers.ValidationError({"starts_at": "Zgjidhni datën dhe orën."})
             end = attrs.get("ends_at") or (start + timedelta(minutes=SESSION_MINUTES))
             if end <= start:
                 raise serializers.ValidationError({"ends_at": "Mbarimi duhet të jetë pas fillimit."})
+
+            therapist = profile.assigned_therapist
+            if therapist is None:
+                chosen = attrs.get("therapist")
+                if chosen is None:
+                    raise serializers.ValidationError(
+                        {"therapist": "Zgjidhni psikologun për këtë termin."}
+                    )
+                if chosen.role != User.Role.THERAPIST or not chosen.is_active:
+                    raise serializers.ValidationError(
+                        {"therapist": "Psikologu i zgjedhur nuk është i vlefshëm."}
+                    )
+                therapist = chosen
+
             return {
                 "patient": profile,
-                "therapist": profile.assigned_therapist,
+                "therapist": therapist,
                 "starts_at": start,
                 "ends_at": end,
                 "status": Appointment.Status.PENDING,

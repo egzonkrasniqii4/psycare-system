@@ -19,6 +19,7 @@ def display_name(user):
 class UserSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     patient_profile_id = serializers.SerializerMethodField()
+    assigned_therapist_id = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -31,6 +32,7 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "role",
             "patient_profile_id",
+            "assigned_therapist_id",
         ]
 
     def get_full_name(self, obj):
@@ -39,6 +41,12 @@ class UserSerializer(serializers.ModelSerializer):
     def get_patient_profile_id(self, obj):
         try:
             return obj.patient_profile.id
+        except ObjectDoesNotExist:
+            return None
+
+    def get_assigned_therapist_id(self, obj):
+        try:
+            return obj.patient_profile.assigned_therapist_id
         except ObjectDoesNotExist:
             return None
 
