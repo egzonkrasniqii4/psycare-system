@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppShell from "./components/layout/AppShell";
+import BillingPage from "./pages/BillingPage";
+import BillingPrintPage from "./pages/BillingPrintPage";
 import CalendarPage from "./pages/CalendarPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
@@ -31,8 +33,10 @@ export default function App() {
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/reports/new" element={<ReportEditorPage />} />
           <Route path="/reports/:reportId" element={<ReportEditorPage />} />
+          <Route path="/billing" element={<BillingPage />} />
         </Route>
         <Route path="/reports/:reportId/print" element={<ReportPrintPage />} />
+        <Route path="/billing/:billId/print" element={<BillingPrintPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

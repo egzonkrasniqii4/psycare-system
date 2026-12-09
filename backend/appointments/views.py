@@ -3,6 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from accounts.models import User
 from appointments.models import Appointment
+from appointments.notifications import notify_booked, notify_cancelled, notify_confirmed
 from appointments.serializers import AppointmentSerializer
 from core.permissions import IsAdminOrTherapist
 from core.query import parse_bound, parse_positive_int
@@ -48,4 +49,14 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         ):
             patient.assigned_therapist = user
             patient.save(update_fields=["assigned_therapist", "updated_at"])
-        serializer.save()
+        appointment = serializer.save()
+        notify_booked(appointment)
+
+    def perform_update(self, serializer):
+        previous = serializer.instance.status
+        appointment = serializer.save()
+        if previous != appointment.status:
+            if appointment.status == Appointment.Status.CONFIRMED:
+                notify_confirmed(appointment)
+            elif appointment.status == Appointment.Status.CANCELLED:
+                notify_cancelled(appointment)

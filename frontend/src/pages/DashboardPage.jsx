@@ -62,7 +62,7 @@ export default function DashboardPage() {
       value: data?.unpaid_invoices ?? "—",
       hint: data ? money(data.unpaid_amount, data.currency) : "",
       icon: CreditCard,
-      to: "/patients",
+      to: "/billing?status=unpaid",
     },
     {
       label: "Raporte draft",
@@ -100,7 +100,7 @@ export default function DashboardPage() {
       value: data?.unpaid_invoices ?? "—",
       hint: data ? money(data.unpaid_amount, data.currency) : "",
       icon: CreditCard,
-      to: user.patient_profile_id ? `/patients/${user.patient_profile_id}` : "/",
+      to: "/billing",
     },
     {
       label: "Raportet e mia",

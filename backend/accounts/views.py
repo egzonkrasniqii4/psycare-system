@@ -121,6 +121,14 @@ class DashboardView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        # Opportunistic reminder pass so free hosting without cron still notifies.
+        try:
+            from appointments.notifications import send_due_reminders
+
+            send_due_reminders()
+        except Exception:
+            pass
+
         user = request.user
         today = timezone.localdate()
         week_end = today + timedelta(days=6)

@@ -37,6 +37,11 @@ class Appointment(models.Model):
         blank=True,
         help_text="Arsye e shkurtër administrative. Shënimet klinike ruhen te SessionNote.",
     )
+    reminder_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Kur u dërgua SMS-ja e kujtesës (24h para).",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

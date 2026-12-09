@@ -9,6 +9,10 @@ from core.access import user_can_access_patient
 
 class BillingSerializer(serializers.ModelSerializer):
     patient_name = serializers.SerializerMethodField()
+    patient_first_name = serializers.CharField(source="patient.user.first_name", read_only=True)
+    patient_last_name = serializers.CharField(source="patient.user.last_name", read_only=True)
+    therapist_name = serializers.SerializerMethodField()
+    clinic = serializers.SerializerMethodField()
 
     class Meta:
         model = Billing
@@ -16,8 +20,11 @@ class BillingSerializer(serializers.ModelSerializer):
             "id",
             "patient",
             "patient_name",
+            "patient_first_name",
+            "patient_last_name",
             "appointment",
             "therapist",
+            "therapist_name",
             "description",
             "amount",
             "currency",
@@ -26,11 +33,31 @@ class BillingSerializer(serializers.ModelSerializer):
             "paid_on",
             "created_at",
             "updated_at",
+            "clinic",
         ]
-        read_only_fields = ["id", "therapist", "patient_name", "issued_on", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "therapist",
+            "patient_name",
+            "patient_first_name",
+            "patient_last_name",
+            "therapist_name",
+            "issued_on",
+            "created_at",
+            "updated_at",
+            "clinic",
+        ]
 
     def get_patient_name(self, obj):
         return display_name(obj.patient.user)
+
+    def get_therapist_name(self, obj):
+        return display_name(obj.therapist)
+
+    def get_clinic(self, obj):
+        from django.conf import settings
+
+        return settings.CLINIC
 
     def validate_patient(self, patient):
         if not user_can_access_patient(self.context["request"].user, patient):
