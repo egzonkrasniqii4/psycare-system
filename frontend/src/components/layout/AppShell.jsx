@@ -76,32 +76,32 @@ export default function AppShell() {
         <SideNav links={links} user={user} onLeave={leave} />
       </aside>
 
-      {/* Mobile top bar: menu | page title | avatar */}
+      {/* Mobile top bar: avatar | page title | menu (drawer opens from the same right side) */}
       <header
         className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur md:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center px-2">
+          <div
+            className="grid h-9 w-9 place-items-center justify-self-start rounded-full bg-brand-soft text-[11px] font-semibold text-brand"
+            title={user.full_name}
+            aria-hidden
+          >
+            {initials(user.full_name)}
+          </div>
+          <div className="min-w-0 text-center">
+            <div className="truncate text-[15px] font-semibold tracking-tight text-ink">{activeLabel}</div>
+            <div className="truncate text-[11px] text-slate-500">PsyCare</div>
+          </div>
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center justify-self-start rounded-lg text-ink active:bg-slate-100"
+            className="grid h-11 w-11 place-items-center justify-self-end rounded-lg text-ink active:bg-slate-100"
             aria-label="Hap menynë"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
           >
             <Menu size={22} strokeWidth={1.75} />
           </button>
-          <div className="min-w-0 text-center">
-            <div className="truncate text-[15px] font-semibold tracking-tight text-ink">{activeLabel}</div>
-            <div className="truncate text-[11px] text-slate-500">PsyCare</div>
-          </div>
-          <div
-            className="grid h-9 w-9 place-items-center justify-self-end rounded-full bg-brand-soft text-[11px] font-semibold text-brand"
-            title={user.full_name}
-            aria-hidden
-          >
-            {initials(user.full_name)}
-          </div>
         </div>
       </header>
 
@@ -114,7 +114,7 @@ export default function AppShell() {
             onClick={() => setMenuOpen(false)}
           />
           <aside
-            className="absolute inset-y-0 left-0 flex w-[min(100%,20rem)] max-w-[85vw] flex-col bg-white shadow-2xl"
+            className="absolute inset-y-0 right-0 flex w-[min(100%,20rem)] max-w-[85vw] flex-col bg-white shadow-2xl"
             style={{ paddingTop: "env(safe-area-inset-top)" }}
           >
             <div className="flex h-14 items-center justify-between gap-3 border-b border-slate-200 px-4">

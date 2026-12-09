@@ -35,9 +35,6 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const hour = new Date().getHours();
-  const hello = hour < 12 ? "Mirëmëngjes" : hour < 18 ? "Mirëdita" : "Mirëmbrëma";
-
   const staffCards = [
     {
       label: "Pacientë",
@@ -119,8 +116,12 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title={`${hello}, ${user.first_name || user.full_name}`}
-        subtitle={isPatient ? "Pamja juaj e ditës." : "Pamja e ditës në klinikë."}
+        title="Pershëndetje"
+        subtitle={
+          isPatient
+            ? `${user.first_name || user.full_name} · pamja juaj e ditës`
+            : `${user.first_name || user.full_name} · pamja e ditës në klinikë`
+        }
         action={
           <Link to="/calendar" className="btn-primary w-full sm:w-auto">
             <Calendar size={16} strokeWidth={1.75} />
