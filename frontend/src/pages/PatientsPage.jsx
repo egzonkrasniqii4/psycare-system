@@ -1,6 +1,6 @@
-import { Plus } from "lucide-react";
+import { FilePlus2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import Modal from "../components/Modal";
 import NewPatientForm from "../components/NewPatientForm";
@@ -66,12 +66,13 @@ export default function PatientsPage() {
               <th className="px-5 py-3 font-semibold">Pacienti</th>
               <th className="px-5 py-3 font-semibold">Kontakt</th>
               <th className="px-5 py-3 font-semibold">Psikologu</th>
+              <th className="px-5 py-3" />
             </tr>
           </thead>
           <tbody>
             {patients.length === 0 ? (
               <tr>
-                <td className="px-5 py-8 text-slate-500" colSpan={3}>
+                <td className="px-5 py-8 text-slate-500" colSpan={4}>
                   Nuk u gjet asnjë pacient.
                 </td>
               </tr>
@@ -94,6 +95,16 @@ export default function PatientsPage() {
                   </td>
                   <td className="px-5 py-3 text-slate-600">{patient.phone || "—"}</td>
                   <td className="px-5 py-3 text-slate-600">{patient.assigned_therapist_name || "Pa caktuar"}</td>
+                  <td className="px-5 py-3 text-right">
+                    <Link
+                      to={`/reports/new?patient=${patient.id}`}
+                      className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <FilePlus2 size={14} strokeWidth={1.75} />
+                      Raport
+                    </Link>
+                  </td>
                 </tr>
               ))
             )}

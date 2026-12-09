@@ -7,6 +7,9 @@ import LoginPage from "./pages/LoginPage";
 import PatientProfilePage from "./pages/PatientProfilePage";
 import PatientsPage from "./pages/PatientsPage";
 import RegisterPage from "./pages/RegisterPage";
+import ReportEditorPage from "./pages/ReportEditorPage";
+import ReportPrintPage from "./pages/ReportPrintPage";
+import ReportsPage from "./pages/ReportsPage";
 import TherapistsPage from "./pages/TherapistsPage";
 
 export default function App() {
@@ -21,7 +24,11 @@ export default function App() {
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/:id" element={<PatientProfilePage />} />
           <Route path="/therapists" element={<TherapistsPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/reports/new" element={<ReportEditorPage />} />
+          <Route path="/reports/:reportId" element={<ReportEditorPage />} />
         </Route>
+        <Route path="/reports/:reportId/print" element={<ReportPrintPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

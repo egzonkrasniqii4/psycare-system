@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from core.deletion import delete_protected
 from core.permissions import IsAdmin, IsAdminOrTherapist
 from core.phone import normalize_phone
+from core.query import name_search
 from patients.models import PatientProfile
 from patients.serializers import PatientSerializer, PatientWriteSerializer
 
@@ -17,11 +18,7 @@ class PatientViewSet(viewsets.ModelViewSet):
         search = self.request.query_params.get("search", "").strip()
         if search:
             phone = normalize_phone(search)
-            match = (
-                Q(user__first_name__icontains=search)
-                | Q(user__last_name__icontains=search)
-                | Q(user__email__icontains=search)
-            )
+            match = name_search(search, "user__") | Q(user__email__icontains=search)
             if phone:
                 match |= Q(user__phone__icontains=phone)
             qs = qs.filter(match)

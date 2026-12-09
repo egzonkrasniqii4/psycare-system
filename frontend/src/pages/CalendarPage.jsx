@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import Modal from "../components/Modal";
+import DateInput from "../components/DateInput";
 import NewPatientForm from "../components/NewPatientForm";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/StatusBadge";
@@ -203,6 +204,10 @@ export default function CalendarPage() {
       if (user.role === "patient" && draft.id) {
         await api.patch(`/appointments/${draft.id}/`, { status: "cancelled" });
       } else {
+        if (!draft.date) {
+          setFormError("Shkruani një datë të vlefshme (dd/mm/yyyy).");
+          return;
+        }
         const start = new Date(`${draft.date}T${draft.time}`);
         const moved = !draft.original_start || new Date(draft.original_start).getTime() !== start.getTime();
         if (moved && start < new Date()) {
@@ -419,12 +424,10 @@ export default function CalendarPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
                     <span className="label">Data</span>
-                    <input
-                      className="field"
-                      type="date"
+                    <DateInput
                       min={draft.id ? undefined : toDateInput(new Date())}
                       value={draft.date}
-                      onChange={(event) => setDraft({ ...draft, date: event.target.value })}
+                      onChange={(value) => setDraft({ ...draft, date: value })}
                       required
                     />
                   </label>

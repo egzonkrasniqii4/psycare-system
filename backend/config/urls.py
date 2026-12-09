@@ -13,13 +13,14 @@ from accounts.views import (
 )
 from appointments.views import AppointmentViewSet
 from billing.views import BillingViewSet
-from clinical.views import SessionNoteViewSet
+from clinical.views import MedicalReportViewSet, SessionNoteViewSet
 from patients.views import PatientViewSet
 
 router = DefaultRouter()
 router.register("patients", PatientViewSet, basename="patient")
 router.register("appointments", AppointmentViewSet, basename="appointment")
 router.register("session-notes", SessionNoteViewSet, basename="session-note")
+router.register("medical-reports", MedicalReportViewSet, basename="medical-report")
 router.register("billing", BillingViewSet, basename="billing")
 router.register("therapists", TherapistViewSet, basename="therapist")
 

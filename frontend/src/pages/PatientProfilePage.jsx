@@ -1,12 +1,13 @@
-import { CalendarPlus, Lock } from "lucide-react";
+import { CalendarPlus, FilePlus2, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
+import DateInput from "../components/DateInput";
 import PageHeader from "../components/PageHeader";
 import PhoneInput from "../components/PhoneInput";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
-import { formatWhen, money } from "../utils/format";
+import { formatDate, formatWhen, money } from "../utils/format";
 
 const EMPTY_FORM = {
   email: "",
@@ -28,6 +29,7 @@ export default function PatientProfilePage() {
   const [patient, setPatient] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [notes, setNotes] = useState([]);
+  const [reports, setReports] = useState([]);
   const [bills, setBills] = useState([]);
   const [appointments, setAppointments] = useState([]);
   const [therapists, setTherapists] = useState([]);
@@ -52,8 +54,9 @@ export default function PatientProfilePage() {
         ];
         if (canEditClinical) {
           requests.push(api.get("/session-notes/", { params: { patient: id, page_size: 100 } }));
+          requests.push(api.get("/medical-reports/", { params: { patient: id, page_size: 50 } }));
         }
-        const [patientRes, billsRes, apptRes, notesRes] = await Promise.all(requests);
+        const [patientRes, billsRes, apptRes, notesRes, reportsRes] = await Promise.all(requests);
         if (!active) return;
         setPatient(patientRes.data);
         setForm({
@@ -71,6 +74,7 @@ export default function PatientProfilePage() {
         setBills(billsRes.data.results || []);
         setAppointments(apptRes.data.results || []);
         setNotes(notesRes?.data.results || []);
+        setReports(reportsRes?.data.results || []);
       } catch (err) {
         if (active) setError(errorMessage(err));
       } finally {
@@ -222,7 +226,7 @@ export default function PatientProfilePage() {
           </label>
           <label className="block">
             <span className="label">Datëlindja</span>
-            <input className="field" type="date" value={form.date_of_birth || ""} onChange={(event) => setField("date_of_birth", event.target.value)} />
+            <DateInput max={new Date().toLocaleDateString("en-CA")} value={form.date_of_birth || ""} onChange={(value) => setField("date_of_birth", value)} />
           </label>
           <label className="block">
             <span className="label">Adresa</span>
@@ -297,6 +301,39 @@ export default function PatientProfilePage() {
                 </div>
                 <p className="mt-1 whitespace-pre-wrap text-sm">{item.content}</p>
               </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {canEditClinical ? (
+        <section className="card mt-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section-title">Raportet mjekësore</h2>
+            <Link to={`/reports/new?patient=${patient.id}`} className="btn-ghost">
+              <FilePlus2 size={16} strokeWidth={1.75} />
+              Krijo raport mjekësor
+            </Link>
+          </div>
+          <div className="mt-4 divide-y divide-slate-100">
+            {reports.length === 0 ? <p className="py-3 text-sm text-slate-500">Ende pa raporte.</p> : null}
+            {reports.map((report) => (
+              <Link
+                key={report.id}
+                to={`/reports/${report.id}`}
+                className="-mx-2 flex flex-wrap items-center justify-between gap-3 rounded px-2 py-3 hover:bg-slate-50"
+              >
+                <div>
+                  <div className="font-medium">
+                    {report.title}
+                    {report.number ? <span className="ml-2 font-normal text-slate-500">{report.number}</span> : null}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    {formatDate(report.assessment_date)} · {report.therapist_name}
+                  </div>
+                </div>
+                <StatusBadge value={report.status} />
+              </Link>
             ))}
           </div>
         </section>

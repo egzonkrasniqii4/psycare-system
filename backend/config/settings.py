@@ -147,6 +147,14 @@ TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
 
+CLINIC = {
+    "name": os.environ.get("CLINIC_NAME", "PsyCare"),
+    "address": os.environ.get("CLINIC_ADDRESS", ""),
+    "phone": os.environ.get("CLINIC_PHONE", ""),
+    "email": os.environ.get("CLINIC_EMAIL", ""),
+    "license": os.environ.get("CLINIC_LICENSE", ""),
+}
+
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),

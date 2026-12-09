@@ -61,6 +61,9 @@ Të gjitha rrugët poshtë `/api/auth/token/` kërkojnë `Authorization: Bearer 
 | CRUD | `/api/patients/` | të filtruar sipas rolit |
 | CRUD | `/api/appointments/` | `from`, `to`, `patient`, `status` |
 | CRUD | `/api/session-notes/` | vetëm admin dhe psikolog |
+| CRUD | `/api/medical-reports/` | raporte vlerësimi psikologjik; i shkruan psikologu ose admini (admini zgjedh `therapist` që nënshkruan); filtra `search`, `status`, `patient`, `therapist`; pacienti s'ka qasje |
+| POST | `/api/medical-reports/{id}/finalize/` | i jep numër (`VP-2026-0001`) dhe e ngrin raportin |
+| POST | `/api/medical-reports/{id}/void/` | anulon raportin e finalizuar (`reason` e detyrueshme) |
 | CRUD | `/api/billing/` | shkrimi: admin dhe psikolog |
 
 Testet: `python manage.py test` nga `backend`.

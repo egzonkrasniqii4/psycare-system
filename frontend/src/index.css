@@ -11,6 +11,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@page {
+  size: A4;
+  margin: 16mm 18mm;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
 @layer components {
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60;

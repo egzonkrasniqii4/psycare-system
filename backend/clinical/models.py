@@ -5,7 +5,7 @@ from django.db.models import Q
 from core.fields import EncryptedTextField
 
 
-class SessionNoteQuerySet(models.QuerySet):
+class ClinicalQuerySet(models.QuerySet):
     def for_user(self, user):
         if user.role == "admin":
             return self
@@ -40,7 +40,7 @@ class SessionNote(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = SessionNoteQuerySet.as_manager()
+    objects = ClinicalQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]
@@ -53,3 +53,63 @@ class SessionNote(models.Model):
 
     def __str__(self):
         return f"Shënim · {self.patient} · {self.created_at:%d.%m.%Y}"
+
+
+class MedicalReport(models.Model):
+    """Psychological assessment handed to the patient or another institution.
+
+    Drafts are editable by their author. A finalized report gets a number and is frozen;
+    it can only be voided, never edited or deleted.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        FINAL = "final", "I finalizuar"
+        VOID = "void", "I anuluar"
+
+    NUMBER_PREFIX = "VP"
+    CLINICAL_FIELDS = (
+        "referral_reason",
+        "background",
+        "methods",
+        "findings",
+        "conclusion",
+        "recommendations",
+    )
+
+    patient = models.ForeignKey(
+        "patients.PatientProfile",
+        on_delete=models.PROTECT,
+        related_name="medical_reports",
+    )
+    therapist = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="medical_reports",
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    number = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    title = models.CharField(max_length=200, default="Vlerësim psikologjik")
+    assessment_date = models.DateField()
+    referral_reason = EncryptedTextField(blank=True)
+    background = EncryptedTextField(blank=True)
+    methods = EncryptedTextField(blank=True)
+    findings = EncryptedTextField(blank=True)
+    conclusion = EncryptedTextField(blank=True)
+    recommendations = EncryptedTextField(blank=True)
+    finalized_at = models.DateTimeField(null=True, blank=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    void_reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ClinicalQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "raport mjekësor"
+        verbose_name_plural = "raportet mjekësore"
+        indexes = [models.Index(fields=["patient", "created_at"])]
+
+    def __str__(self):
+        return f"{self.number or 'Draft'} · {self.patient}"
