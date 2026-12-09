@@ -1,6 +1,6 @@
 import { Eye, FilePlus2, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api, { errorMessage } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import StatusBadge from "../components/StatusBadge";
@@ -10,9 +10,13 @@ import { formatDate } from "../utils/format";
 export default function ReportsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isPatient = user.role === "patient";
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(() => {
+    const value = searchParams.get("status") || "";
+    return ["draft", "final", "void"].includes(value) ? value : "";
+  });
   const [reports, setReports] = useState([]);
   const [count, setCount] = useState(0);
   const [error, setError] = useState("");

@@ -1,4 +1,8 @@
-from django.db.models import Count
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db.models import Count, Sum
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -18,6 +22,7 @@ from accounts.serializers import (
 from appointments.models import Appointment
 from appointments.serializers import AppointmentSerializer
 from billing.models import Billing
+from clinical.models import MedicalReport
 from core.otp import issue_code
 from core.permissions import IsAdmin, IsAdminOrTherapist
 from patients.models import PatientProfile
@@ -116,27 +121,36 @@ class DashboardView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from django.utils import timezone
-
         user = request.user
         today = timezone.localdate()
+        week_end = today + timedelta(days=6)
+        month_start = today.replace(day=1)
         appointments = Appointment.objects.for_user(user)
+        active = appointments.exclude(status=Appointment.Status.CANCELLED)
         patients = PatientProfile.objects.for_user(user)
         billings = Billing.objects.for_user(user)
+        unpaid = billings.filter(status=Billing.Status.UNPAID)
+        unpaid_total = unpaid.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+        reports = MedicalReport.objects.for_user(user)
         upcoming = (
-            appointments.exclude(status=Appointment.Status.CANCELLED)
-            .filter(starts_at__date__gte=today)
+            active.filter(starts_at__date__gte=today)
             .select_related("patient__user", "therapist")
             .order_by("starts_at")[:8]
         )
-        return Response(
-            {
-                "patients": patients.count(),
-                "appointments_today": appointments.filter(starts_at__date=today)
-                .exclude(status=Appointment.Status.CANCELLED)
-                .count(),
-                "pending": appointments.filter(status=Appointment.Status.PENDING).count(),
-                "unpaid_invoices": billings.filter(status=Billing.Status.UNPAID).count(),
-                "upcoming": AppointmentSerializer(upcoming, many=True).data,
-            }
-        )
+        payload = {
+            "patients": patients.count(),
+            "patients_new_month": patients.filter(created_at__date__gte=month_start).count(),
+            "appointments_today": active.filter(starts_at__date=today).count(),
+            "appointments_week": active.filter(starts_at__date__gte=today, starts_at__date__lte=week_end).count(),
+            "pending": appointments.filter(status=Appointment.Status.PENDING).count(),
+            "confirmed_today": active.filter(
+                starts_at__date=today, status=Appointment.Status.CONFIRMED
+            ).count(),
+            "unpaid_invoices": unpaid.count(),
+            "unpaid_amount": f"{unpaid_total:.2f}",
+            "currency": "EUR",
+            "reports_draft": reports.filter(status=MedicalReport.Status.DRAFT).count(),
+            "reports_final": reports.filter(status=MedicalReport.Status.FINAL).count(),
+            "upcoming": AppointmentSerializer(upcoming, many=True).data,
+        }
+        return Response(payload)
