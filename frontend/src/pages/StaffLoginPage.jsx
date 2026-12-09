@@ -6,7 +6,7 @@ import AuthLayout from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 
 const DEMO_STAFF = [
-  ["Administrator", "admin@psycare.local", "Admin12345!"],
+  ["Administrator", "admin@psycare.com", "Admin12345!"],
   ["Psikolog", "arta.dema@psycare.local", "Therapist12345!"],
 ];
 

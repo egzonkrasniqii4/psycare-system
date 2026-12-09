@@ -42,7 +42,7 @@ Pacientët hyjnë te `/login` (telefon + kod SMS). Stafi (admin, psikolog) hyn t
 
 | Roli | Email | Fjalëkalimi |
 | --- | --- | --- |
-| Administrator | admin@psycare.local | Admin12345! |
+| Administrator | admin@psycare.com | Admin12345! |
 | Psikolog | arta.dema@psycare.local | Therapist12345! |
 | Pacient | telefon +355690000001 | kod SMS (në zhvillim shfaqet në ekran dhe në terminalin e Django-s) |
 

@@ -97,8 +97,9 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        User.objects.filter(email="admin@psycare.local").update(email="admin@psycare.com")
         self._user(
-            "admin@psycare.local",
+            "admin@psycare.com",
             "Admin12345!",
             User.Role.ADMIN,
             "Admin",
@@ -171,7 +172,7 @@ class Command(BaseCommand):
         self._reports(patients)
 
         self.stdout.write(self.style.SUCCESS("Të dhënat demo janë gati."))
-        self.stdout.write("admin@psycare.local / Admin12345!")
+        self.stdout.write("admin@psycare.com / Admin12345!")
         self.stdout.write("arta.dema@psycare.local / Therapist12345!")
         self.stdout.write("blerim.gashi@psycare.local / Therapist12345!")
         self.stdout.write("Pacient: +355690000001 (kodi SMS shfaqet në terminalin e serverit)")
